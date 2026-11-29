@@ -1,5 +1,5 @@
 import { getBrowser } from "/lib/webextension";
-import type { QuoteListId, Theme } from "/storage/schema";
+import type { QuoteListId, StorageLocal, StorageLocalV2, Theme } from "/storage/schema";
 import type { Region, SiteId } from "/types/sitelist";
 
 export const sendToServiceWorker = async <Response = any>(msg: ToServiceWorkerMessage): Promise<Response> => {
@@ -50,7 +50,8 @@ export type ToServiceWorkerMessage =
 	| RequestQuote
 	| SetQuoteEnabled
 	| ReadSnooze
-	| ReloadSiteList;
+	| ReloadSiteList
+	| GetKey;
 
 // Request site details from service worker.
 type RequestSiteDetails = {
@@ -112,4 +113,9 @@ type ReadSnooze = {
 
 type ReloadSiteList = {
 	type: 'reloadSiteList',
+}
+
+type GetKey = {
+	type: 'getKey',
+	key: keyof StorageLocal,
 }

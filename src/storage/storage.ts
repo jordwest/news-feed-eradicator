@@ -1,8 +1,10 @@
+import { serializeCookie } from "@solidjs/web";
 import { generateId } from "../lib/generate-id";
 import { getBrowser } from "../lib/webextension";
 import type { Quote } from "../quote";
 import type { RegionId, SiteId, SiteList } from "../types/sitelist";
 import { type StorageSyncV1, SiteStateTagV1, type StorageLocal, type StorageLocalV2, CURRENT_STORAGE_SCHEMA_VERSION, type SiteConfig, type Theme, defaultQuoteLists, type QuoteListId, type QuoteList, BUILTIN_QUOTE_LIST_ID, type SnoozeMode } from "./schema";
+import { sendToServiceWorker } from "/messaging/messages";
 
 const ensureMigrated = async (): Promise<void> => {
 	const browser = getBrowser();
@@ -73,6 +75,20 @@ async function getKey<Key extends keyof StorageLocal>(k: Key, defaultValue: NonN
 	return (result[k]) as NonNullable<StorageLocal[Key]>;
 }
 
+/**
+ * Firefox loads from storage very slowly (1-3 secs) from the options page for some reason,
+ * while the service worker loads almost instantly (even counting startup time)
+ */
+async function getKeyFromServiceWorker<Key extends keyof StorageLocal>(k: Key, defaultValue: NonNullable<StorageLocal[Key]> | undefined): Promise<NonNullable<StorageLocal[Key]> | undefined> {
+	const response = sendToServiceWorker<NonNullable<StorageLocal[Key]>>({
+		type: 'getKey',
+		key: k,
+	});
+
+	if (response == null) return defaultValue;
+	return response;
+}
+
 const setKey = async <Key extends keyof StorageLocal>(k: Key, val: StorageLocal[Key]): Promise<void> => {
 	const browser = getBrowser();
 	await migrationPromise;
@@ -107,7 +123,13 @@ export const saveSiteEnabled = async (siteId: SiteId, enable: boolean): Promise<
 export const loadSnoozeUntil = () => getKey('snoozeUntil', undefined);
 export const saveSnoozeUntil = (snoozeUntil: number | undefined) => setKey('snoozeUntil', snoozeUntil);
 
-export const loadSnoozeMode = () => getKey('snoozeMode', 'hold');
+export const loadSnoozeMode = (serviceWorker = false) => {
+	if (serviceWorker) {
+		return getKeyFromServiceWorker('snoozeMode', 'hold');
+	} else {
+		return getKey('snoozeMode', 'hold');
+	}
+}
 export const saveSnoozeMode = (snoozeMode: SnoozeMode) => setKey('snoozeMode', snoozeMode);
 
 export const loadSiteConfig = async (siteId: SiteId): Promise<SiteConfig | undefined> => {

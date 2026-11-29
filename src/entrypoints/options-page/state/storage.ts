@@ -8,7 +8,7 @@ export class StorageState {
 	regionHideStyle = createMemo(loadRegionHideStyle);
 	settingsLocked = createMemo(loadSettingsLocked);
 	hideQuotes = createMemo(loadHideQuotes);
-	snoozeMode = createMemo(loadSnoozeMode);
+	snoozeMode = createMemo(() => loadSnoozeMode(true));
 
 	async setWidgetStyle(style: StorageLocalV2['widgetStyle']) {
 		await saveWidgetStyle(style)

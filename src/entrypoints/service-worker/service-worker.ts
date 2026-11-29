@@ -4,7 +4,7 @@ import type { DesiredRegionState, RequestQuoteResponse, FromServiceWorkerMessage
 import { loadHideQuotes, loadQuoteLists, loadRegionHideStyle, loadRegionsForSite, loadSitelist, loadSnoozeUntil, loadWidgetStyle, migrationPromise, saveQuoteEnabled, saveSiteEnabled, saveSnoozeUntil, saveThemeForSite } from '/storage/storage';
 import { originsForSite } from '/lib/util';
 import { BuiltinQuotes, type Quote } from '/quote';
-import type { QuoteListId, StorageLocalV2, Theme } from '/storage/schema';
+import type { QuoteListId, StorageLocal, StorageLocalV2, Theme } from '/storage/schema';
 import themeDark from '/themes/dark.css?raw';
 import themeLight from '/themes/light.css?raw';
 
@@ -206,10 +206,11 @@ const handleMessage = async (msg: ToServiceWorkerMessage, sender: MessageSender)
 		case 'notifyOptionsUpdated':
 			notifyTabsOptionsUpdated();
 			return;
-		case 'enableSite':
+		case 'enableSite': {
 			const result = await enableSite(msg.siteId);
 			notifyTabsOptionsUpdated();
 			return result;
+		}
 		case 'disableSite':
 			await browser.scripting.unregisterContentScripts({ ids: [msg.siteId] });
 
@@ -235,6 +236,11 @@ const handleMessage = async (msg: ToServiceWorkerMessage, sender: MessageSender)
 			console.log('sitelist reloaded', sl.sites);
 			notifyTabsOptionsUpdated();
 			return;
+		case 'getKey': {
+			await migrationPromise;
+			const result = await browser.storage.local.get(msg.key);
+			return result[msg.key];
+		}
 	}
 }
 

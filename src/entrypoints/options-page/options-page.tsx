@@ -48,65 +48,63 @@ const OptionsPage = () => {
 		<div class="w-full mw-lg space-y-8 py-4">
 			<h1 class="text-center font-3xl text-secondary">News Feed Eradicator</h1>
 
-			<Loading fallback={"Loading..."}>
-				<OptionsPageStateContext value={state}>
-					<Loading fallback={<Skeleton width="300px" height="85px" />}>
-						<Snooze />
-					</Loading>
+			<OptionsPageStateContext value={state}>
+				<Loading fallback={<Skeleton width="300px" height="85px" />}>
+					<Snooze />
+				</Loading>
 
-					<Undo />
+				<Undo />
 
-					<Loading>
-						<Show when={!state.allSitePermissionsValid()}>
-							<div class="flex p-4 card shadow primary outlined gap-2 cross-center">
-								<div>⚠️</div>
-								<p class="flex-1 flex cross-center">Some enabled sites need more permissions to work correctly.</p>
-								<button class="primary" onClick={() => state.fixPermissions()}>Fix permissions</button>
-							</div>
-						</Show>
-					</Loading>
-
-					<Loading fallback={"Loading..."}>
-						<nfe-tabs>
-							<PageTabs />
-							<div role="tabpanel" class="shadow">
-								<Show when={state.page.get() === 'sites'}>
-									<SitesTabContent />
-								</Show>
-
-								<Show when={state.page.get() === 'snooze'}>
-									<SnoozeTabContent />
-								</Show>
-
-								<Show when={state.page.get() === 'quotes'}>
-									<QuotesTabContent />
-								</Show>
-
-								<Show when={state.page.get() === 'style'}>
-									<StyleTabContent />
-								</Show>
-
-								<Show when={state.page.get() === 'about'}>
-									<AboutTabContent />
-								</Show>
-
-								<Show when={state.page.get() === 'debug'}>
-									<DebugTabContent />
-								</Show>
-							</div>
-						</nfe-tabs>
-					</Loading>
-
-					<footer class="text-center space-y-4">
-						<div>
-							By <a href="https://west.io/">Jordan West</a> and <a href="https://github.com/jordwest/news-feed-eradicator/graphs/contributors">contributors</a>
+				<Loading>
+					<Show when={!state.allSitePermissionsValid()}>
+						<div class="flex p-4 card shadow primary outlined gap-2 cross-center">
+							<div>⚠️</div>
+							<p class="flex-1 flex cross-center">Some enabled sites need more permissions to work correctly.</p>
+							<button class="primary" onClick={() => state.fixPermissions()}>Fix permissions</button>
 						</div>
-						<Loading>
-							<div class="text-secondary font-xs">{versionText(state.siteList())}</div>
-						</Loading>
-					</footer>
-				</OptionsPageStateContext>
-			</Loading>
+					</Show>
+				</Loading>
+
+				<Loading fallback={<Skeleton width="100%" height="400px" />}>
+					<nfe-tabs>
+						<PageTabs />
+						<div role="tabpanel" class="shadow">
+							<Show when={state.page.get() === 'sites'}>
+								<SitesTabContent />
+							</Show>
+
+							<Show when={state.page.get() === 'snooze'}>
+								<SnoozeTabContent />
+							</Show>
+
+							<Show when={state.page.get() === 'quotes'}>
+								<QuotesTabContent />
+							</Show>
+
+							<Show when={state.page.get() === 'style'}>
+								<StyleTabContent />
+							</Show>
+
+							<Show when={state.page.get() === 'about'}>
+								<AboutTabContent />
+							</Show>
+
+							<Show when={state.page.get() === 'debug'}>
+								<DebugTabContent />
+							</Show>
+						</div>
+					</nfe-tabs>
+				</Loading>
+
+				<footer class="text-center space-y-4">
+					<div>
+						By <a href="https://west.io/">Jordan West</a> and <a href="https://github.com/jordwest/news-feed-eradicator/graphs/contributors">contributors</a>
+					</div>
+					<Loading>
+						<div class="text-secondary font-xs">{versionText(state.siteList())}</div>
+					</Loading>
+				</footer>
+			</OptionsPageStateContext>
 		</div>
 	</div>
 }
