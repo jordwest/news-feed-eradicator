@@ -1,7 +1,7 @@
 import { createMemo, refresh, Show } from "solid-js"
 import { getBrowser } from "/lib/webextension";
 import { versionText } from "/lib/util";
-import { loadSiteListOverride, saveSiteListOverride } from "/storage/storage";
+import { saveSiteListOverride } from "/storage/storage";
 import type { SiteList } from "/types/sitelist";
 import { useOptionsPageState } from "../../state";
 
@@ -11,7 +11,6 @@ export const DebugTabContent = () => {
 	const state = useOptionsPageState();
 
 	const storage = createMemo(() => browser.storage.local.get(null));
-	const siteListOverride = createMemo(loadSiteListOverride);
 
 	let fileInput: HTMLInputElement | undefined;
 
@@ -29,7 +28,7 @@ export const DebugTabContent = () => {
 			input.value = '';
 		}
 
-		refresh(siteListOverride);
+		refresh(state.siteListOverride);
 		refresh(storage);
 
 		state.reloadSiteList();
@@ -38,7 +37,7 @@ export const DebugTabContent = () => {
 	const clearOverride = async () => {
 		await saveSiteListOverride(undefined);
 
-		refresh(siteListOverride);
+		refresh(state.siteListOverride);
 		refresh(storage);
 
 		state.reloadSiteList();
@@ -50,7 +49,7 @@ export const DebugTabContent = () => {
 		</div>
 		<div class="flex cross-center">
 			<h3 class="flex-1 font-bold font-lg">
-				Custom sitelist: {siteListOverride() != null ? siteListOverride()?.buildTimestamp : 'not set'}
+				Custom sitelist: {state.siteListOverride() != null ? state.siteListOverride()?.buildTimestamp : 'not set'}
 			</h3>
 			<input
 				ref={fileInput}
@@ -59,10 +58,10 @@ export const DebugTabContent = () => {
 				style={{ display: "none" }}
 				onChange={onFileSelected}
 			/>
-			<Show when={siteListOverride() != null}>
+			<Show when={state.siteListOverride() != null}>
 				<button class="primary" onClick={clearOverride}>Clear</button>
 			</Show>
-			<Show when={siteListOverride() == null}>
+			<Show when={state.siteListOverride() == null}>
 				<button
 					class="primary"
 					onClick={() => fileInput?.click()}

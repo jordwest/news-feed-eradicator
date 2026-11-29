@@ -7,15 +7,10 @@ import { LockedSettingsOverlay, SettingsLockFooter } from "../../lock";
 const SnoozeModeOption: ParentComponent<{ mode: SnoozeMode, title: string }> = ({ mode, title, children }) => {
 	const state = useOptionsPageState();
 
-	const onClick = async () => {
-		await saveSnoozeMode(mode);
-		refresh(state.snoozeMode);
-	}
-
 	return <li class="bg-darken-100 rounded">
-		<label class={`block p-4 space-y-2 cursor-pointer ${state.snoozeMode() === mode ? 'outlined' : 'hoverable'}`}>
+		<label class={`block p-4 space-y-2 cursor-pointer ${state.storage.snoozeMode() === mode ? 'outlined' : 'hoverable'}`}>
 			<div class="flex gap-1">
-				<input type="radio" class="radio" name="snooze-mode" disabled={state.settingsLockedDown()} checked={state.snoozeMode() === mode} onClick={onClick} />
+				<input type="radio" class="radio" name="snooze-mode" disabled={state.settingsLockedDown()} checked={state.storage.snoozeMode() === mode} onClick={() => state.storage.saveSnoozeMode(mode)} />
 				<div class="space-y-1">
 					<span class="flex-1">{ title }</span>
 					<div class="text-secondary font-sm ml-4">

@@ -114,10 +114,10 @@ export const Snooze = () => {
 	return <div>
 		<Show when={!isSnoozing()}>
 			<div class="flex axis-center">
-				<Show when={state.snoozeMode() === 'hold'}>
+				<Show when={state.storage.snoozeMode() === 'hold'}>
 					<HoldSnoozeButton />
 				</Show>
-				<Show when={state.snoozeMode() === 'instant'}>
+				<Show when={state.storage.snoozeMode() === 'instant'}>
 					<InstantSnoozeButtons />
 				</Show>
 			</div>
