@@ -62,31 +62,34 @@ const ensureMigrated = async (): Promise<void> => {
 	await browser.storage.local.set(migratedData);
 };
 
+type StorageOpts = {
+	useServiceWorker?: boolean;
+};
+
 export const migrationPromise = ensureMigrated();
 
 async function getKey<Key extends keyof StorageLocal>(k: Key, defaultValue?: undefined): Promise<NonNullable<StorageLocalV2[Key]> | undefined>;
 async function getKey<Key extends keyof StorageLocal>(k: Key, defaultValue?: NonNullable<StorageLocalV2[Key]>): Promise<NonNullable<StorageLocalV2[Key]>>;
-async function getKey<Key extends keyof StorageLocal>(k: Key, defaultValue: NonNullable<StorageLocalV2[Key]> | undefined): Promise<NonNullable<StorageLocalV2[Key]> | undefined> {
+async function getKey<Key extends keyof StorageLocal>(k: Key, defaultValue?: NonNullable<StorageLocalV2[Key]>, storageOpts?: StorageOpts): Promise<NonNullable<StorageLocalV2[Key]>>;
+async function getKey<Key extends keyof StorageLocal>(k: Key, defaultValue: NonNullable<StorageLocalV2[Key]> | undefined, storageOpts: StorageOpts = {}): Promise<NonNullable<StorageLocalV2[Key]> | undefined> {
+	// Firefox loads from storage very slowly (1-3 secs) from the options page for some reason,
+  // while the service worker loads almost instantly (even counting startup time)
+	if (storageOpts.useServiceWorker) {
+		const response = sendToServiceWorker<NonNullable<StorageLocal[Key]>>({
+			type: 'getKey',
+			key: k,
+		});
+
+		if (response == null) return defaultValue;
+		return response;
+	}
+
 	const browser = getBrowser();
 	await migrationPromise;
 	const result = await browser.storage.local.get(k);
 	if (result == null) return defaultValue;
 	if (result[k] == null) return defaultValue;
 	return (result[k]) as NonNullable<StorageLocal[Key]>;
-}
-
-/**
- * Firefox loads from storage very slowly (1-3 secs) from the options page for some reason,
- * while the service worker loads almost instantly (even counting startup time)
- */
-async function getKeyFromServiceWorker<Key extends keyof StorageLocal>(k: Key, defaultValue: NonNullable<StorageLocal[Key]> | undefined): Promise<NonNullable<StorageLocal[Key]> | undefined> {
-	const response = sendToServiceWorker<NonNullable<StorageLocal[Key]>>({
-		type: 'getKey',
-		key: k,
-	});
-
-	if (response == null) return defaultValue;
-	return response;
 }
 
 const setKey = async <Key extends keyof StorageLocal>(k: Key, val: StorageLocal[Key]): Promise<void> => {
@@ -123,12 +126,8 @@ export const saveSiteEnabled = async (siteId: SiteId, enable: boolean): Promise<
 export const loadSnoozeUntil = () => getKey('snoozeUntil', undefined);
 export const saveSnoozeUntil = (snoozeUntil: number | undefined) => setKey('snoozeUntil', snoozeUntil);
 
-export const loadSnoozeMode = (serviceWorker = false) => {
-	if (serviceWorker) {
-		return getKeyFromServiceWorker('snoozeMode', 'hold');
-	} else {
-		return getKey('snoozeMode', 'hold');
-	}
+export const loadSnoozeMode = (opts: StorageOpts = {}) => {
+	return getKey('snoozeMode', 'hold', opts);
 }
 export const saveSnoozeMode = (snoozeMode: SnoozeMode) => setKey('snoozeMode', snoozeMode);
 
