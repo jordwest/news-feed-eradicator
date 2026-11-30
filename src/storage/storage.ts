@@ -76,13 +76,13 @@ async function getKey<Key extends keyof StorageLocal>(k: Key, defaultValue: NonN
 	// Firefox loads from storage very slowly (1-3 secs) from the options page for some reason,
   // while the service worker loads almost instantly (even counting startup time)
 	if (storageOpts.useServiceWorker) {
-		const response = sendToServiceWorker<NonNullable<StorageLocal[Key]>>({
+		const response = await sendToServiceWorker<{ isSet: boolean, value: NonNullable<StorageLocal[Key]> }>({
 			type: 'getKey',
 			key: k,
 		});
 
-		if (response == null) return defaultValue;
-		return response;
+		if (!response.isSet) return defaultValue;
+		return response.value;
 	}
 
 	const browser = getBrowser();

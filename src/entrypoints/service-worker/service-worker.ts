@@ -237,7 +237,11 @@ const handleMessage = async (msg: ToServiceWorkerMessage, sender: MessageSender)
 		case 'getKey': {
 			await migrationPromise;
 			const result = await browser.storage.local.get(msg.key);
-			return result[msg.key];
+			if (!Object.keys(result).includes(msg.key)) {
+				return { isSet: false };
+			}
+
+			return { isSet: true, value: result[msg.key] };
 		}
 	}
 }
