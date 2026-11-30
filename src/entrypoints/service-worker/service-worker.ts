@@ -227,8 +227,6 @@ const handleMessage = async (msg: ToServiceWorkerMessage, sender: MessageSender)
 
 			notifyTabsOptionsUpdated();
 			return;
-		case 'readSnooze':
-			return await loadSnoozeUntil() ?? null;
 		case 'setSiteTheme':
 			return setSiteTheme(msg.siteId, msg.theme);
 		case 'reloadSiteList':

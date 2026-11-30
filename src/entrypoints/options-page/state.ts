@@ -2,7 +2,7 @@ import { createContext, useContext, createMemo, refresh } from "solid-js";
 import type { QuoteList, QuoteListId, SnoozeMode } from "../../storage/schema";
 import { expect, originsForSite } from "../../lib/util";
 import type { SiteId, SiteList } from "../../types/sitelist";
-import { loadEnabledSites, loadQuoteLists, loadSitelist, loadSnoozeMode, loadSiteListOverride } from "../../storage/storage";
+import { loadEnabledSites, loadQuoteLists, loadSitelist, loadSnoozeMode, loadSiteListOverride, loadSnoozeUntil } from "../../storage/storage";
 import type { Quote } from "../../quote";
 import { getBrowser, type Permissions } from "../../lib/webextension";
 import { resourceObjReconciled, signalObj, type SignalObj } from "/lib/solid-util";
@@ -51,7 +51,7 @@ export class OptionsPageState {
 	storage = new StorageState();
 
 	siteListOverride = createMemo(() => loadSiteListOverride({ useServiceWorker: true }));
-	snoozeState = createMemo(async () => browser.runtime.sendMessage({ type: 'readSnooze' }));
+	snoozeState = createMemo(async () => loadSnoozeUntil({ useServiceWorker: true }));
 	enabledSites = createMemo(() => loadEnabledSites({ useServiceWorker: true }));
 	permissions = createMemo(() => browser.permissions.getAll());
 	enabledScripts = createMemo(async () => {

@@ -49,7 +49,6 @@ export type ToServiceWorkerMessage =
 	| Snooze
 	| RequestQuote
 	| SetQuoteEnabled
-	| ReadSnooze
 	| ReloadSiteList
 	| GetKey;
 
@@ -105,10 +104,6 @@ type DisableSite = {
 type Snooze = {
 	type: 'snooze',
 	until: number
-}
-
-type ReadSnooze = {
-	type: 'readSnooze',
 }
 
 type ReloadSiteList = {

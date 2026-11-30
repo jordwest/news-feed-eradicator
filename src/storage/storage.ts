@@ -124,7 +124,7 @@ export const saveSiteEnabled = async (siteId: SiteId, enable: boolean): Promise<
 	return setKey('enabledSites', Array.from(sites));
 }
 
-export const loadSnoozeUntil = () => getKey('snoozeUntil', undefined);
+export const loadSnoozeUntil = (opts: StorageOpts = {}) => getKey('snoozeUntil', undefined, opts);
 export const saveSnoozeUntil = (snoozeUntil: number | undefined) => setKey('snoozeUntil', snoozeUntil);
 
 export const loadSnoozeMode = (opts: StorageOpts = {}) => {
