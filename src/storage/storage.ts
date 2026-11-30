@@ -5,6 +5,7 @@ import type { Quote } from "../quote";
 import type { RegionId, SiteId, SiteList } from "../types/sitelist";
 import { type StorageSyncV1, SiteStateTagV1, type StorageLocal, type StorageLocalV2, CURRENT_STORAGE_SCHEMA_VERSION, type SiteConfig, type Theme, defaultQuoteLists, type QuoteListId, type QuoteList, BUILTIN_QUOTE_LIST_ID, type SnoozeMode } from "./schema";
 import { sendToServiceWorker } from "/messaging/messages";
+import type { StoreOptions } from "solid-js";
 
 const ensureMigrated = async (): Promise<void> => {
 	const browser = getBrowser();
@@ -98,7 +99,7 @@ const setKey = async <Key extends keyof StorageLocal>(k: Key, val: StorageLocal[
 	return await browser.storage.local.set({ [k]: val });
 }
 
-export const loadSettingsLocked = () => getKey('settingsLocked', false);
+export const loadSettingsLocked = (opts: StorageOpts = {}) => getKey('settingsLocked', false, opts);
 export const saveSettingsLocked = (settingsLocked: boolean) => setKey('settingsLocked', settingsLocked);
 
 export const loadRegionHideStyle = () => getKey('regionHideStyle', 'hidden');
@@ -109,7 +110,7 @@ export const saveWidgetStyle = (widgetTheme: StorageLocalV2['widgetStyle']) => s
 
 export const loadHideQuotes = () => getKey('hideQuotes', false);
 export const saveHideQuotes = (hideQuotes: boolean) => setKey('hideQuotes', hideQuotes);
-export const loadEnabledSites = () => getKey('enabledSites', []);
+export const loadEnabledSites = (opts: StorageOpts = {}) => getKey('enabledSites', [], opts);
 
 export const loadHideWidgetToolbar = () => getKey('hideWidgetToolbar', true);
 export const saveHideWidgetToolbar = (hideWidgetToolbar: boolean) => setKey('hideWidgetToolbar', hideWidgetToolbar);
@@ -136,7 +137,7 @@ export const loadSiteConfig = async (siteId: SiteId): Promise<SiteConfig | undef
 	return sites[siteId];
 };
 
-export const loadSiteListOverride = async (): Promise<SiteList | undefined> => getKey('siteListOverride');
+export const loadSiteListOverride = async (opts: StorageOpts = {}): Promise<SiteList | undefined> => getKey('siteListOverride', undefined, opts);
 
 export const loadThemeForSite = async (siteId: SiteId): Promise<Theme | undefined> => loadSiteConfig(siteId).then(site => site?.theme);
 export const saveThemeForSite = async (siteId: SiteId, theme: Theme | undefined) => {
@@ -297,13 +298,13 @@ export const saveSiteListOverride = async (siteList: SiteList | undefined) => {
 	return setKey('siteListOverride', siteList);
 }
 
-export const loadSitelist = async (forceReload: boolean = false): Promise<SiteList> => {
+export const loadSitelist = async (forceReload: boolean = false, opts: StorageOpts = {}): Promise<SiteList> => {
 	if (forceReload) {
 		siteListPromise = undefined;
 	}
 
 	if (siteListPromise == null) {
-		const siteListOverride = await loadSiteListOverride();
+		const siteListOverride = await loadSiteListOverride(opts);
 
 		if (siteListOverride != null) {
 			siteListPromise = Promise.resolve(siteListOverride);

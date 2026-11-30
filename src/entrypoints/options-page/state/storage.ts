@@ -6,7 +6,7 @@ import { createMemo, refresh } from "solid-js";
 export class StorageState {
 	widgetStyle = createMemo(loadWidgetStyle);
 	regionHideStyle = createMemo(loadRegionHideStyle);
-	settingsLocked = createMemo(loadSettingsLocked);
+	settingsLocked = createMemo(() => loadSettingsLocked({ useServiceWorker: true }));
 	hideQuotes = createMemo(loadHideQuotes);
 	snoozeMode = createMemo(() => loadSnoozeMode({ useServiceWorker: true }));
 

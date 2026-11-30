@@ -50,9 +50,9 @@ export class OptionsPageState {
 
 	storage = new StorageState();
 
-	siteListOverride = createMemo(loadSiteListOverride);
+	siteListOverride = createMemo(() => loadSiteListOverride({ useServiceWorker: true }));
 	snoozeState = createMemo(async () => browser.runtime.sendMessage({ type: 'readSnooze' }));
-	enabledSites = createMemo(loadEnabledSites);
+	enabledSites = createMemo(() => loadEnabledSites({ useServiceWorker: true }));
 	permissions = createMemo(() => browser.permissions.getAll());
 	enabledScripts = createMemo(async () => {
 		const scripts = await browser.scripting.getRegisteredContentScripts();
@@ -60,7 +60,7 @@ export class OptionsPageState {
 	});
 
 	siteList = createMemo<SiteList | undefined>(async () => {
-		return loadSitelist();
+		return loadSitelist(false, { useServiceWorker: true });
 	});
 
 	quoteLists = resourceObjReconciled(loadQuoteLists);
