@@ -29,7 +29,16 @@ type SiteDetails = {
 export type DesiredRegionState = {
 	config: Region,
 	css: string | null,
+
+	/**
+	 * Whether this region is enabled in settings and not currently snoozed
+	 */
 	enabled: boolean,
+
+	/**
+   * Whether the region is currently active for the current path
+   */
+	active: boolean,
 }
 
 /**

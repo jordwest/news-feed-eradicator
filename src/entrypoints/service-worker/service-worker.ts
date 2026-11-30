@@ -60,7 +60,7 @@ const pathInPathList = (path: string, pathlist: PathList): boolean => {
 	return pathlist.find(pattern => pathPatternMatches(path, pattern)) != null;
 }
 
-const isEnabledPath = (site: Site, region: Region, path: string): boolean | undefined => {
+const isEnabledPath = (site: Site, region: Region, path: string): boolean => {
 	if (region.paths === '*') {
 		return true;
 	}
@@ -143,7 +143,6 @@ const setSiteTheme = async (siteId: SiteId, theme: Theme | null) => {
 }
 
 const requestSiteDetails = async (msg: { path: string, token: number }, sender: MessageSender) => {
-	// TODO: Cache these?
 	const [siteList, snoozeUntil, hideQuotes] = await Promise.all([
 		loadSitelist(),
 		loadSnoozeUntil(),
@@ -164,14 +163,13 @@ const requestSiteDetails = async (msg: { path: string, token: number }, sender: 
 
 		let regions = site.regions
 			.map((region): DesiredRegionState => {
-				if (isSnoozing || !isEnabledPath(site, region, msg.path)) {
-					return { config: region, css: null, enabled: false };
-				}
+				const selector = region.selectors.map(sanitizeSelector).join(',');
+				const css = `${selector} { ${cssForType(region.type, regionHideStyle)} }`;
 
+				const enabledPath = isEnabledPath(site, region, msg.path);
 				const enabled = siteOptions.regionEnabledOverride[region.id] ?? region.default ?? true;
 
-				const selector = region.selectors.map(sanitizeSelector).join(',');
-				return { config: region, css: `${selector} { ${cssForType(region.type, regionHideStyle)} }`, enabled };
+				return { config: region, css, enabled: enabled && !isSnoozing, active: enabledPath };
 			});
 
 		const theme = siteOptions.theme ?? 'light';

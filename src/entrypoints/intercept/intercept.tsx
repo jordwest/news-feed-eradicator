@@ -1,6 +1,6 @@
 // Injected into the relevant site
 import { getBrowser } from '../../lib/webextension';
-import type { FromServiceWorkerMessage, DesiredRegionState, ToServiceWorkerMessage } from '../../messaging/messages';
+import { type FromServiceWorkerMessage, type DesiredRegionState, sendToServiceWorker } from '../../messaging/messages';
 import { QuoteWidget } from '../../shared/quote-widget';
 import type { Region, RegionId, Site, SiteId } from '../../types/sitelist';
 import { render } from '@solidjs/web';
@@ -13,10 +13,11 @@ const browser = getBrowser();
 
 const token = Math.floor(Math.random() * 1000000);
 
-const sendMessage = (message: ToServiceWorkerMessage) => browser.runtime.sendMessage(message);
+const LINGER_MS = 2000;
+
+let lingerTimer: Timer | null = null;
 
 const domReady = new Promise(resolve => {
-
 	// DOMContentLoaded is too slow (it waits for all scripts to load) so we rely on good old polling
 	const timer = setInterval(() => {
 		if (document.head != null) {
@@ -30,9 +31,11 @@ type RegionState = {
 	config: Region;
 	injectedElement?: HTMLDivElement;
 	injectedThemeStyleElement?: HTMLStyleElement;
+	lingerUntil: number;
 	shadow?: ShadowRoot;
 	css?: string;
 	enabled?: boolean;
+	active?: boolean;
 };
 
 type OverlayState = {
@@ -94,6 +97,14 @@ function updateOverlay(overlay: OverlayState) {
 		overlay.overlayContainer.style.top = `${refBounds.top}px`;
 		overlay.overlayContainer.style.left = `${refBounds.left}px`;
 	}
+}
+
+function refreshSiteDetails() {
+	sendToServiceWorker({
+		type: 'requestSiteDetails',
+		path: window.location.pathname,
+		token
+	});
 }
 
 /**
@@ -199,14 +210,33 @@ let path = window.location.pathname;
 setInterval(() => {
 	if (path != window.location.pathname) {
 		path = window.location.pathname;
-
-		sendMessage({
-			type: 'requestSiteDetails',
-			path: window.location.pathname,
-			token
-		});
+		onPathChanged();
 	}
 }, 15);
+
+function onPathChanged() {
+	startLinger();
+	refreshSiteDetails();
+}
+
+/**
+ * Make all currently active regions linger for some time
+ * To avoid flashes of the feed while next page loads in SPAs, see #456
+ */
+function startLinger() {
+	if (lingerTimer != null) {
+		clearTimeout(lingerTimer);
+		lingerTimer = null;
+	}
+
+	for (const region of state.regions.values()) {
+		if (region.enabled && region.active) {
+			region.lingerUntil = Date.now() + LINGER_MS;
+		}
+	}
+
+	lingerTimer = setTimeout(refreshSiteDetails, LINGER_MS)
+}
 
 const setCss = async (css: string | null) => {
 	if (state.injectedPageStyleElement == null) {
@@ -218,11 +248,7 @@ const setCss = async (css: string | null) => {
 }
 
 const endSnooze = () => {
-	sendMessage({
-		type: 'requestSiteDetails',
-		path: window.location.pathname,
-		token
-	});
+	refreshSiteDetails();
 	state.snoozeTimer = undefined;
 }
 
@@ -254,14 +280,15 @@ const patchState = (regions: DesiredRegionState[]) => {
 		seenRegions.add(id);
 
 		if (!state.regions.has(id)) {
-			state.regions.set(id, { config: region.config });
+			state.regions.set(id, { config: region.config, lingerUntil: 0 });
 		}
 
 		const currentRegionState = state.regions.get(id)!;
 
 		currentRegionState.config = region.config;
-		currentRegionState.enabled = region.enabled;
 		currentRegionState.css = region.css ?? undefined;
+		currentRegionState.enabled = region.enabled;
+		currentRegionState.active = region.active;
 	}
 
 	let css = "";
@@ -270,7 +297,7 @@ const patchState = (regions: DesiredRegionState[]) => {
 	for (const [id, activeRegion] of state.regions.entries()) {
 		// Delete regions that no longer exist
 		if (!seenRegions.has(activeRegion.config.id)) {
-			if (activeRegion.injectedElement ) {
+			if (activeRegion.injectedElement) {
 				activeRegion.injectedElement.parentElement?.removeChild(activeRegion.injectedElement);
 				state.regions.delete(id);
 
@@ -289,15 +316,17 @@ const patchState = (regions: DesiredRegionState[]) => {
 			activeRegion.shadow.appendChild(activeRegion.injectedThemeStyleElement);
 		}
 
+		const isActive = isRegionBlockActive(activeRegion);
+
 		if (activeRegion.injectedElement == null && activeRegion.config.inject != null && !state.hideQuotes) {
 			setTimeout(tryInject, 1);
 		} else if (activeRegion.injectedElement != null) {
 			const el = activeRegion.injectedElement;
 
-			el.style.display = isRegionBlockActive(activeRegion) && !state.hideQuotes ? 'block' : 'none';
+			el.style.display = isActive && !state.hideQuotes ? 'block' : 'none';
 		}
 
-		if (activeRegion.css != null && activeRegion.enabled) {
+		if (activeRegion.css != null && isActive) {
 			css += activeRegion.css + '\n';
 		}
 	}
@@ -305,7 +334,14 @@ const patchState = (regions: DesiredRegionState[]) => {
 	setCss(css);
 }
 
-const isRegionBlockActive = (region: RegionState) => region.enabled && !isSnoozing()
+const isRegionBlockActive = (region: RegionState): boolean => {
+	if (!region.enabled || isSnoozing()) return false;
+	if (region.active) {
+		return true;
+	} else {
+		return region.lingerUntil > Date.now();
+	}
+}
 
 browser.runtime.onMessage.addListener(async (msg: FromServiceWorkerMessage) => {
 	if (msg.type == 'nfe#siteDetails' && msg.token === token) {
@@ -328,11 +364,7 @@ browser.runtime.onMessage.addListener(async (msg: FromServiceWorkerMessage) => {
 	}
 
 	if (msg.type === 'nfe#optionsUpdated') {
-		sendMessage({
-			type: 'requestSiteDetails',
-			path: window.location.pathname,
-			token
-		});
+		refreshSiteDetails();
 	}
 })
 
@@ -346,11 +378,7 @@ const pingServiceWorker = () => {
 		return;
 	}
 
-	sendMessage({
-		type: 'requestSiteDetails',
-		path: window.location.pathname,
-		token
-	});
+	refreshSiteDetails();
 
 	setTimeout(pingServiceWorker, 10);
 }
