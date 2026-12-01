@@ -333,6 +333,10 @@ const patchState = (regions: DesiredRegionState[]) => {
 
 		const isActive = isRegionBlockActive(activeRegion);
 
+		if (activeRegion.injectedElement?.isConnected === false) {
+			activeRegion.injectedElement = undefined;
+		}
+
 		if (activeRegion.injectedElement == null && activeRegion.config.inject != null && !state.hideQuotes) {
 			setTimeout(tryInject, 1);
 		} else if (activeRegion.injectedElement != null) {
