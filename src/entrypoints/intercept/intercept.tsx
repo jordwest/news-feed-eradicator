@@ -39,6 +39,7 @@ type RegionState = {
 };
 
 type OverlayState = {
+	selector: string;
 	referenceElement: Element;
 	overlayContainer: HTMLDivElement;
 };
@@ -70,9 +71,10 @@ let state: ContentScriptState = {
 	}
 };
 
-function createOverlay(refEl: Element, el: Element, bounds: DOMRect, position: 'fixed' | 'absolute', zIndex: number) {
+function createOverlay(selector: string, refEl: Element, el: Element, bounds: DOMRect, position: 'fixed' | 'absolute', zIndex: number) {
 	const overlay = document.createElement('div');
 	const overlayState = {
+		selector,
 		referenceElement: refEl,
 		overlayContainer: overlay,
 	};
@@ -87,8 +89,21 @@ function createOverlay(refEl: Element, el: Element, bounds: DOMRect, position: '
 }
 
 function updateOverlay(overlay: OverlayState) {
+	if (overlay.referenceElement == null || !overlay.referenceElement.isConnected) {
+		// Reference element gone or hidden, search again
+		const refElement = document.querySelector(overlay.selector);
+		if (refElement == null) {
+			overlay.overlayContainer.style.display = 'none';
+			return;
+		}
+
+		overlay.referenceElement = refElement;
+	}
+
 	const refBounds = overlay.referenceElement.getBoundingClientRect();
 	const bounds = overlay.overlayContainer.getBoundingClientRect();
+
+	overlay.overlayContainer.style.display = 'block';
 	if (refBounds.width !== bounds.width || refBounds.height !== bounds.height) {
 		overlay.overlayContainer.style.width = `${refBounds.width}px`;
 		overlay.overlayContainer.style.height = `${refBounds.height}px`;
@@ -163,12 +178,12 @@ function tryInject() {
 					break;
 				case 'overlay': {
 					const bounds = el.getBoundingClientRect();
-					createOverlay(el, nfeElement, bounds, 'absolute', injectConfig.overlayZIndex ?? 99999999);
+					createOverlay(selector, el, nfeElement, bounds, 'absolute', injectConfig.overlayZIndex ?? 99999999);
 					break;
 				}
 				case 'overlay-fixed': {
 					const bounds = el.getBoundingClientRect();
-					createOverlay(el, nfeElement, bounds, 'fixed', injectConfig.overlayZIndex ?? 99999999);
+					createOverlay(selector, el, nfeElement, bounds, 'fixed', injectConfig.overlayZIndex ?? 99999999);
 					break;
 				}
 				default:
