@@ -45,6 +45,7 @@ export type TabId = number & { __tabId: never };
 type Storage = {
 	get(keys: string | string[] | null): Promise<any>;
 	set(keys: object): Promise<void>;
+	clear(): Promise<void>;
 };
 
 type OnInstalledDetails = {

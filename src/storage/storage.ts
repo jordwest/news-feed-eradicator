@@ -1,66 +1,35 @@
-import { serializeCookie } from "@solidjs/web";
 import { generateId } from "../lib/generate-id";
 import { getBrowser } from "../lib/webextension";
 import type { Quote } from "../quote";
 import type { RegionId, SiteId, SiteList } from "../types/sitelist";
-import { type StorageSyncV1, SiteStateTagV1, type StorageLocal, type StorageLocalV2, CURRENT_STORAGE_SCHEMA_VERSION, type SiteConfig, type Theme, defaultQuoteLists, type QuoteListId, type QuoteList, BUILTIN_QUOTE_LIST_ID, type SnoozeMode } from "./schema";
+import { type StorageLocal, type StorageLocalV2, CURRENT_STORAGE_SCHEMA_VERSION, type SiteConfig, type Theme, defaultQuoteLists, type QuoteListId, type QuoteList, BUILTIN_QUOTE_LIST_ID, type SnoozeMode } from "./schema";
 import { sendToServiceWorker } from "/messaging/messages";
-import type { StoreOptions } from "solid-js";
 
 const ensureMigrated = async (): Promise<void> => {
 	const browser = getBrowser();
 
 	const [storageSync, storageLocal] = await Promise.all([
-		browser.storage.sync.get(null) as Promise<StorageSyncV1 | undefined>,
+		browser.storage.sync.get(null),
 		browser.storage.local.get(null) as Promise<StorageLocalV2 | undefined>,
 	]);
 
-	if (storageSync?.version == null) {
-		// Nothing stored in sync storage, nothing to migrate
+	if (storageSync?.version != null) {
+		// Sync storage no longer used, clear it out
+		await browser.storage.sync.clear();
+	}
+
+	if (storageLocal?.version == null) {
+		// Nothing stored, nothing to migrate
 		await browser.storage.local.set({ 'version': CURRENT_STORAGE_SCHEMA_VERSION });
 		return;
 	}
 
-	if (storageSync.version != null && storageLocal?.version === 2) {
-		// Leave sync storage in place in case older versions are running elsewhere
+	if (storageLocal.version === 2) {
 		return;
 	}
 
-	// Do migration
-	let enabledSites: SiteId[] = []
-
-	if (storageSync.sites != null) {
-		enabledSites = Object.entries(storageSync.sites)
-			.filter(([, state]) => state?.type !== SiteStateTagV1.DISABLED)
-			.map(([siteId,]) => siteId as SiteId);
-	}
-
-	const quoteLists = ([] as QuoteList[]).concat(defaultQuoteLists());
-
-	if (storageSync.customQuotes.length > 0) {
-		quoteLists.push({
-			id: 'migrated' as QuoteListId,
-			title: 'Custom quotes from previous version',
-			disabledQuoteIds: [],
-			disabled: false,
-			imported: false,
-			quotes: storageSync.customQuotes.map(q => ({
-				id: q.id,
-				text: q.text,
-				author: q.source, // Renamed source to author
-			})),
-		});
-	}
-
-	const migratedData: StorageLocalV2 = {
-		version: 2,
-		hideQuotes: storageSync.showQuotes === false,
-		snoozeMode: 'instant', // Preserve original snooze behaviour for existing users
-		quoteLists,
-		enabledSites,
-	}
-
-	await browser.storage.local.set(migratedData);
+	// Version 1 was stored in `sync`, so should never be found in `local`
+	throw new Error('Unknown storage version: ', storageLocal.version);
 };
 
 type StorageOpts = {
