@@ -11,6 +11,10 @@
   "devDependencies": {
     "@types/bun": "latest"
   },
+  "nfeConfig": {
+  	"sitelistUrl": "https://jordwest.github.io/news-feed-eradicator-lists/sitelist.json",
+  	"sitelistManifestUrl": "https://jordwest.github.io/news-feed-eradicator-lists/manifest.json"
+  },
   "peerDependencies": {
     "typescript": "^5"
   },

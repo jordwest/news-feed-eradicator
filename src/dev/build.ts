@@ -4,9 +4,9 @@ import { build } from 'vite';
 import { $ } from 'bun';
 import solidPlugin from '@solidjs/vite-plugin';
 import type { SiteList } from '/types/sitelist';
+import packageJson from '../../package.json';
 
 const PROJECT_ROOT = `${__dirname}/../..`;
-const SITELIST_URL = 'https://jordwest.github.io/news-feed-eradicator-lists/sitelist.json';
 
 async function buildAll(): Promise<void> {
 	console.log('Rebuilding')
@@ -96,7 +96,7 @@ async function buildServiceWorker(): Promise<void> {
 }
 
 async function fetchSiteList(): Promise<SiteList> {
-	const siteListResponse = await fetch(SITELIST_URL);
+	const siteListResponse = await fetch(packageJson.nfeConfig.sitelistUrl);
 	return await siteListResponse.json();
 }
 

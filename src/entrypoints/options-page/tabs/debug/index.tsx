@@ -4,6 +4,7 @@ import { versionText } from "/lib/util";
 import { saveSiteListOverride } from "/storage/storage";
 import type { SiteList } from "/types/sitelist";
 import { useOptionsPageState } from "../../state";
+import { sendToServiceWorker } from "/messaging/messages";
 
 export const DebugTabContent = () => {
 	const browser = getBrowser();
@@ -34,6 +35,15 @@ export const DebugTabContent = () => {
 		state.reloadSiteList();
 	};
 
+	const onSiteListUpdateClick = async () => {
+		await sendToServiceWorker({ type: 'updateSiteList' });
+
+		refresh(state.siteListCached);
+		refresh(storage);
+
+		state.reloadSiteList()
+	}
+
 	const clearOverride = async () => {
 		await saveSiteListOverride(undefined);
 
@@ -47,6 +57,7 @@ export const DebugTabContent = () => {
 		<div>
 			Version: {versionText(state.siteList())}
 		</div>
+
 		<div class="flex cross-center">
 			<h3 class="flex-1 font-bold font-lg">
 				Custom sitelist: {state.siteListOverride() != null ? state.siteListOverride()?.buildTimestamp : 'not set'}
@@ -70,6 +81,20 @@ export const DebugTabContent = () => {
 				</button>
 			</Show>
 		</div>
+
+		<div class="flex cross-center">
+			<h3 class="flex-1 font-bold font-lg">
+				Sitelist: {state.siteListCached()?.buildTimestamp}
+			</h3>
+
+			<button
+				class="primary"
+				onClick={onSiteListUpdateClick}
+			>
+				Update sitelist
+			</button>
+		</div>
+
 		<div class="flex cross-center">
 			<h3 class="flex-1 font-bold font-lg">Storage content</h3>
 			<button class="primary" onClick={() => refresh(storage)}>Refresh</button>

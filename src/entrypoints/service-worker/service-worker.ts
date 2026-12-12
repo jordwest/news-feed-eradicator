@@ -1,12 +1,13 @@
 import { getBrowser, type MessageSender, type TabId } from '/lib/webextension';
-import type { Path, PathList, Region, Site, SiteId } from '/types/sitelist';
+import type { Manifest, Path, PathList, Region, Site, SiteId, SiteList } from '/types/sitelist';
 import type { DesiredRegionState, RequestQuoteResponse, FromServiceWorkerMessage, ToServiceWorkerMessage } from '/messaging/messages';
-import { loadHideQuotes, loadQuoteLists, loadRegionHideStyle, loadRegionsForSite, loadSitelist, loadSnoozeUntil, loadWidgetStyle, migrationPromise, saveQuoteEnabled, saveSiteEnabled, saveSnoozeUntil, saveThemeForSite } from '/storage/storage';
+import { loadHideQuotes, loadQuoteLists, loadRegionHideStyle, loadRegionsForSite, loadSitelist, loadSnoozeUntil, loadWidgetStyle, migrationPromise, saveQuoteEnabled, saveSiteEnabled, saveSiteListCached, saveSnoozeUntil, saveThemeForSite } from '/storage/storage';
 import { originsForSite } from '/lib/util';
 import { BuiltinQuotes, type Quote } from '/quote';
 import type { QuoteListId, StorageLocal, StorageLocalV2, Theme } from '/storage/schema';
 import themeDark from '/themes/dark.css?raw';
 import themeLight from '/themes/light.css?raw';
+import packageJson from '../../../package.json';
 
 const browser = getBrowser();
 browser.action.onClicked.addListener(() => {
@@ -190,6 +191,30 @@ const requestSiteDetails = async (msg: { path: string, token: number }, sender: 
 	}
 }
 
+const updateSitelist = async () => {
+	const currentSiteList = await loadSitelist(true);
+
+	const siteListManifestResponse = await fetch(packageJson.nfeConfig.sitelistManifestUrl);
+	const siteListManifest = (await siteListManifestResponse.json()) as Manifest;
+
+	if (siteListManifest.buildTimestamp <= currentSiteList.buildTimestamp) {
+		console.info('Sitelist already up to date')
+		return;
+	}
+
+	const siteListResponse = await fetch(packageJson.nfeConfig.sitelistUrl);
+	const sitelist = (await siteListResponse.json()) as SiteList;
+	await saveSiteListCached(sitelist);
+	console.info('fetched sitelist', sitelist);
+	await reloadSiteList();
+}
+
+const reloadSiteList = async () => {
+	const sl = await loadSitelist(true);
+	console.log('sitelist reloaded', sl.sites);
+	notifyTabsOptionsUpdated();
+}
+
 const handleMessage = async (msg: ToServiceWorkerMessage, sender: MessageSender) => {
 	switch (msg.type) {
 		case 'requestSiteDetails':
@@ -227,11 +252,10 @@ const handleMessage = async (msg: ToServiceWorkerMessage, sender: MessageSender)
 			return;
 		case 'setSiteTheme':
 			return setSiteTheme(msg.siteId, msg.theme);
+		case 'updateSiteList':
+			return updateSitelist();
 		case 'reloadSiteList':
-			const sl = await loadSitelist(true);
-			console.log('sitelist reloaded', sl.sites);
-			notifyTabsOptionsUpdated();
-			return;
+			return reloadSiteList();
 		case 'getKey': {
 			await migrationPromise;
 			const result = await browser.storage.local.get(msg.key);

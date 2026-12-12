@@ -107,6 +107,7 @@ export const loadSiteConfig = async (siteId: SiteId): Promise<SiteConfig | undef
 };
 
 export const loadSiteListOverride = async (opts: StorageOpts = {}): Promise<SiteList | undefined> => getKey('siteListOverride', undefined, opts);
+export const loadSiteListCached = async (opts: StorageOpts = {}): Promise<SiteList | undefined> => getKey('siteListCached', undefined, opts);
 
 export const loadThemeForSite = async (siteId: SiteId): Promise<Theme | undefined> => loadSiteConfig(siteId).then(site => site?.theme);
 export const saveThemeForSite = async (siteId: SiteId, theme: Theme | undefined) => {
@@ -261,10 +262,14 @@ export const setRegionEnabledForSite = async (siteId: SiteId, regionId: RegionId
 	return setKey('siteConfig', siteConfig);
 }
 
+// TODO: Replace this with a solid js memo?
 let siteListPromise: Promise<SiteList> | undefined;
 
 export const saveSiteListOverride = async (siteList: SiteList | undefined) => {
 	return setKey('siteListOverride', siteList);
+}
+export const saveSiteListCached = async (siteList: SiteList | undefined) => {
+	return setKey('siteListCached', siteList);
 }
 
 export const loadSitelist = async (forceReload: boolean = false, opts: StorageOpts = {}): Promise<SiteList> => {
@@ -274,13 +279,17 @@ export const loadSitelist = async (forceReload: boolean = false, opts: StorageOp
 
 	if (siteListPromise == null) {
 		const siteListOverride = await loadSiteListOverride(opts);
+		const siteListCached = await loadSiteListCached(opts);
 
 		if (siteListOverride != null) {
 			siteListPromise = Promise.resolve(siteListOverride);
+		} else if (siteListCached != null) {
+			siteListPromise = Promise.resolve(siteListCached);
 		} else {
 			const browser = getBrowser();
 			const siteListUrl = browser.runtime.getURL('sitelist.json');
 			siteListPromise = fetch(siteListUrl).then(siteList => siteList.json());
+			saveSiteListCached(await siteListPromise);
 		}
 	}
 	return siteListPromise

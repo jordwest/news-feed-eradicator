@@ -1,3 +1,4 @@
+import type { Update } from "vite";
 import { getBrowser } from "/lib/webextension";
 import type { QuoteListId, StorageLocal, StorageLocalV2, Theme } from "/storage/schema";
 import type { Region, SiteId } from "/types/sitelist";
@@ -58,6 +59,7 @@ export type ToServiceWorkerMessage =
 	| Snooze
 	| RequestQuote
 	| SetQuoteEnabled
+	| UpdateSiteList
 	| ReloadSiteList
 	| GetKey;
 
@@ -113,6 +115,10 @@ type DisableSite = {
 type Snooze = {
 	type: 'snooze',
 	until: number
+}
+
+type UpdateSiteList = {
+	type: 'updateSiteList',
 }
 
 type ReloadSiteList = {

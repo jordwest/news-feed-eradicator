@@ -19,7 +19,16 @@ export type StorageLocalV2 = {
 	quoteLists?: QuoteList[];
 	widgetStyle?: 'contained' | 'transparent';
 	regionHideStyle?: 'blur' | 'hidden';
+
+	/**
+   * Manual sitelist override, not used in normal operation
+   */
 	siteListOverride?: SiteList;
+
+	/**
+   * Sitelist downloaded from official url (see `package.json` > `nfeConfig` > `sitelistUrl`)
+   */
+	siteListCached?: SiteList;
 };
 
 export type QuoteList = {
