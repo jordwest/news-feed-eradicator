@@ -96,7 +96,7 @@ const InstantSnoozeButtons = () => {
 			<InstantSnoozeButton ms={MINUTE}>1m</InstantSnoozeButton>
 			<InstantSnoozeButton ms={2 * MINUTE}>2m</InstantSnoozeButton>
 			<InstantSnoozeButton ms={5 * MINUTE}>5m</InstantSnoozeButton>
-			<InstantSnoozeButton primary ms={10 * MINUTE}>10m</InstantSnoozeButton>
+			<InstantSnoozeButton ms={10 * MINUTE}>10m</InstantSnoozeButton>
 			<InstantSnoozeButton ms={30 * MINUTE}>30m</InstantSnoozeButton>
 			<InstantSnoozeButton ms={HOUR}>1h</InstantSnoozeButton>
 			<InstantSnoozeButton ms={DAY}>24h</InstantSnoozeButton>
