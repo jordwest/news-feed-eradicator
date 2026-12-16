@@ -2,6 +2,16 @@
 
 ## [Unreleased]
 
+## [3.1.0] - 2026-12-16
+
+- Delay showing the feed when navigating to another page, resolves issues with eg. YouTube flashing content
+- Basic mobile support: responsive options page + hold to snooze button works on touchscreens
+- Sitelists are now [in a separate repo](https://github.com/jordwest/news-feed-eradicator-lists)
+- Experimental sitelist updates between releases, triggered manually via **About -> Show debug info -> Update sitelist**. Automatic updates coming in a followup release.
+- Load custom sitelists via the debug tab (About -> Show debug info)
+- Faster options page snooze button loading on Firefox 
+- Clear out old `sync` storage from 2.x releases, data has been migrated to `local` in 3.0
+
 ## [3.0.6] - 2026-11-12
 
 - Preserve paragraph breaks in quotes (thanks @ryanphillips919)
