@@ -1,7 +1,7 @@
 import manifest from '../manifest';
 import { watch } from "fs/promises";
 import { build } from 'vite';
-import { $ } from 'bun';
+import { Resvg } from '@resvg/resvg-js';
 import solidPlugin from '@solidjs/vite-plugin';
 import type { SiteList } from '/types/sitelist';
 import packageJson from '../../package.json';
@@ -16,15 +16,7 @@ async function buildAll(): Promise<void> {
 	await buildIntercept();
 	await buildManifest();
 
-	copy('assets/icon16.png', 'build/assets/icon16.png');
-	copy('assets/icon32.png', 'build/assets/icon32.png');
-	copy('assets/icon48.png', 'build/assets/icon48.png');
-	copy('assets/icon64.png', 'build/assets/icon64.png');
-	copy('assets/icon128.png', 'build/assets/icon128.png');
-
-	copy('assets/icons/logo-contrast-16.png', 'build/assets/icons/logo-contrast-16.png');
-	copy('assets/icons/logo-contrast-32.png', 'build/assets/icons/logo-contrast-32.png');
-	copy('assets/icons/logo-contrast-64.png', 'build/assets/icons/logo-contrast-64.png');
+	await buildIcons();
 }
 
 function startServer() {
@@ -146,7 +138,15 @@ async function buildOptionsPage(): Promise<void> {
 	});
 }
 
-function copy(from: string, to: string) {
-	const file = Bun.file(`${PROJECT_ROOT}/${from}`);
-	Bun.write(`${PROJECT_ROOT}/${to}`, file);
+async function buildIcons(): Promise<void> {
+	const logo = await Bun.file(`${PROJECT_ROOT}/src/branding/escape.svg`).text();
+	const icons = [...Object.entries(manifest.icons), ...Object.entries(manifest.action.default_icon)];
+
+	for (const [size, path] of icons) {
+		const image = new Resvg(logo, {
+			font: { loadSystemFonts: false },
+			fitTo: { mode: 'width', value: Number(size) }
+		}).render();
+		await Bun.write(`${PROJECT_ROOT}/build/${path}`, image.asPng());
+	}
 }
