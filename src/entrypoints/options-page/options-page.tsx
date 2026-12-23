@@ -46,7 +46,7 @@ const OptionsPage = () => {
 
 	return <div class="flex axis-center text-figure">
 		<div class="w-full mw-lg space-y-8 py-4">
-			<h1 class="text-center font-3xl text-secondary">News Feed Eradicator</h1>
+			<h1 class="text-center font-3xl text-secondary">Social Media Eradicator</h1>
 
 			<OptionsPageStateContext value={state}>
 				<Loading fallback={<Skeleton width="300px" height="85px" />}>
@@ -98,7 +98,7 @@ const OptionsPage = () => {
 
 				<footer class="text-center space-y-4">
 					<div>
-						By <a href="https://west.io/">Jordan West</a> and <a href="https://github.com/jordwest/news-feed-eradicator/graphs/contributors">contributors</a>
+						Based on News Feed Eradicator by <a href="https://west.io/">Jordan West</a> and <a href="https://github.com/jordwest/news-feed-eradicator/graphs/contributors">contributors</a>
 					</div>
 					<Loading>
 						<div class="text-secondary font-xs">{versionText(state.siteList())}</div>
